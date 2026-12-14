@@ -18,10 +18,12 @@ MonoBehaviour:
   description: The trusty standby. Lob it in an arc and it bursts the moment it touches anything.
   roundDelay: 0
   projectilePrefab: {fileID: 258008830510017049, guid: 03f19c8e9c23c0d44b8cb33f2646a3c8, type: 3}
+  specialAttack: {fileID: 0}
   minPower: 17
   maxPower: 121
   fireSound: {fileID: 8300000, guid: 9ef76235466185442a1887c1d66a5570, type: 3}
   heldSprite: {fileID: -4922576250652504822, guid: 7be12aaefc1ef754589fdb90064b2d19, type: 3}
+  heldScale: 1
   aimStyle: 1
   aimIndicatorPrefab: {fileID: 0}
   indicatorDistance: 0
@@ -31,7 +33,7 @@ MonoBehaviour:
   coneWidth: 0
   coneStartOffset: 1.5
   lineWidth: 0.25
-  lineMaxLength: 150
+  lineMaxLength: 166.5
   endsTurnOnFire: 1
   ammo: -1
   multiShotCount: 1
