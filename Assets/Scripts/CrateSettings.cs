@@ -154,6 +154,95 @@ public class CrateSettings : ScriptableObject
     public AudioClip tankEnterSound;
     public AudioClip tankDestroyedSound;
 
+    [Header("Tank on slopes")]
+    [Tooltip("The tank's art leans to follow the ground, up to this many degrees. 0 = always level.")]
+    [Range(0f, 60f)] public float tankMaxTilt = 35f;
+
+    [Tooltip("How fast it leans into a new slope, in degrees per second.")]
+    public float tankTiltSpeed = 120f;
+
+    [Tooltip("How far the cannon can dip below the hull's own line (which leans with the slope), in degrees.")]
+    [Range(0f, 45f)] public float tankMaxDepression = 15f;
+
+    [Tooltip("Tanks with turret art (the Rat Tank): how far the whole turret tips up toward the mouse before only the cannon keeps going.")]
+    [Range(0f, 90f)] public float tankTurretMaxPitch = 45f;
+
+    [Tooltip("Steepest slope a tank can drive up, in degrees. Small pixel steps are always climbed.")]
+    [Range(0f, 85f)] public float tankMaxClimbAngle = 65f;
+
+    [Tooltip("How fast a tank is lifted up a slope or step while driving into it.")]
+    public float tankClimbSpeed = 16f;
+
+    [Tooltip("Upward speed of a tank jump (Jump key, Space). 0 = tanks can't jump.")]
+    public float tankJumpSpeed = 26f;
+
+    [Tooltip("Seconds between tank jumps.")]
+    public float tankJumpCooldown = 0.4f;
+
+    [Header("Rat Tank fighter (CHOOSE FIGHTERS screen)")]
+    [Tooltip("Width of a Rat Tank in world units, tail and flag included (a cockroach is about 5).")]
+    public float ratTankWidth = 30f;
+
+    [Tooltip("Rat Tank driving speed. It fires the same shell as the tank (Tank Shell Prefab and powers above).")]
+    public float ratTankSpeed = 8f;
+
+    [Header("Helicopter (dropped by the plane, only one at a time)")]
+    [Tooltip("Let the plane drop a helicopter.")]
+    public bool heliEnabled = true;
+
+    [Tooltip("Chance, after each finished turn while there is no helicopter on the map (and no tank is being dropped), that the plane brings one.")]
+    [Range(0f, 1f)] public float heliDropChance = 0.15f;
+
+    [Tooltip("Testing: the first plane drop of the match is always a helicopter. Untick for real games.")]
+    public bool heliFirstDropForTesting = false;
+
+    [Tooltip("Width of the helicopter in world units, rotor included.")]
+    public float heliWidth = 34f;
+
+    [Min(1)] public int heliHealth = 100;
+
+    [Tooltip("Flying speed left and right, climb speed while holding Jump, and sink speed when not.")]
+    public float heliSpeed = 18f;
+    public float heliClimbSpeed = 14f;
+    public float heliSinkSpeed = 6f;
+
+    [Tooltip("How quickly it reaches those speeds.")]
+    public float heliAcceleration = 45f;
+
+    [Tooltip("How far above the top of the map it can climb.")]
+    public float heliCeilingAboveMap = 20f;
+
+    [Header("Helicopter rockets (one burst per turn)")]
+    [Min(1)] public int heliRocketCount = 6;
+
+    [Tooltip("Seconds between rockets in a burst.")]
+    public float heliRocketInterval = 0.09f;
+
+    [Tooltip("Random spread of each rocket, in degrees either side of the aim.")]
+    public float heliRocketSpread = 4f;
+
+    public float heliRocketSpeed = 75f;
+
+    [Tooltip("A little drop on the rockets. 0 = dead straight.")]
+    public float heliRocketGravity = 8f;
+
+    public float heliRocketSize = 3.5f;
+
+    [Tooltip("Damage at the centre of each rocket's small blast.")]
+    public int heliRocketDamage = 12;
+    public float heliRocketBlastRadius = 6f;
+    public float heliRocketKnockback = 22f;
+
+    [Tooltip("Explosion look and sound for each rocket (its numbers are replaced by the ones above). Empty = the tank's explosion.")]
+    public GameObject heliRocketExplosionPrefab;
+
+    [Tooltip("Damage to the pilot when the helicopter is shot down with them inside, and its own blast.")]
+    public int heliEjectDamage = 15;
+    public int heliExplosionDamage = 30;
+    public float heliExplosionRadius = 18f;
+
+    public AudioClip heliFireSound;
+
     [Header("Starting crates")]
     [Min(0)] public int minStartingCrates = 2;
     [Min(0)] public int maxStartingCrates = 4;

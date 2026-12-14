@@ -13,6 +13,16 @@ public enum MatchMode
     TwoVsTwo
 }
 
+/// <summary>What a team plays as, picked on the CHOOSE FIGHTERS screen.</summary>
+public enum FighterKind
+{
+    /// <summary>The normal cockroach: walks, jumps, uses the weapon panel.</summary>
+    Cockroach,
+
+    /// <summary>Starts inside its own tank for the whole match (see TankVehicle.CreateCharacter).</summary>
+    RatTank
+}
+
 /// <summary>
 /// One team: its name, colour, members and whose turn it is next inside the team.
 /// Built by MatchSetup; TurnManager uses it for turn order and the win check, TeamHud to draw it.
@@ -124,8 +134,17 @@ public class MatchSetup : MonoBehaviour
     private static bool hasChosen;
     private static bool keepModeOnNextLoad;
 
+    // What each team plays as (red, blue). Kept for restarts and shown again on the next match.
+    private static readonly FighterKind[] fighters = { FighterKind.Cockroach, FighterKind.Cockroach };
+
+    /// <summary>What the team at this index (0 = red, 1 = blue) plays as.</summary>
+    public static FighterKind FighterFor(int teamIndex) =>
+        teamIndex >= 0 && teamIndex < fighters.Length ? fighters[teamIndex] : FighterKind.Cockroach;
+
     private TurnManager turnManager;
     private GameObject canvasObject;
+    private bool choosingFighters;
+    private MatchMode pendingMode;
 
     private static readonly Color DimColor = new Color(0f, 0f, 0f, 0.65f);
     private static readonly Color PanelColor = new Color(0.36f, 0.66f, 0.74f, 0.98f);
@@ -139,6 +158,7 @@ public class MatchSetup : MonoBehaviour
         UsesTeams = false;
         hasChosen = false;
         keepModeOnNextLoad = false;
+        fighters[0] = fighters[1] = FighterKind.Cockroach;
     }
 
     /// <summary>Restarting the match: use the same mode again without asking. (Called by the pause menu.)</summary>
@@ -210,6 +230,19 @@ public class MatchSetup : MonoBehaviour
                 }
             }
 
+            // Fighters: a Rat Tank team shows the rat as its portrait; the tanks are built once
+            // everyone is standing on the map (RatTankSpawner).
+            MatchTeam[] built = { redTeam, blueTeam };
+            bool anyRats = false;
+            for (int t = 0; t < built.Length; t++)
+            {
+                if (FighterFor(t) != FighterKind.RatTank) continue;
+                anyRats = true;
+                Sprite rat = Resources.Load<Sprite>("Vehicles/RatTankHull");
+                if (rat != null) built[t].icon = rat;
+            }
+            if (anyRats) new GameObject("Rat Tank Spawner").AddComponent<RatTankSpawner>().Init(turnManager, built);
+
             UsesTeams = true;
             turnManager.players = players;
             turnManager.SetTeams(new List<MatchTeam> { redTeam, blueTeam });
@@ -220,7 +253,7 @@ public class MatchSetup : MonoBehaviour
         }
 
         IsReady = true;
-        Debug.Log("MatchSetup: " + (mode == MatchMode.TwoVsTwo ? "2 VS 2" : "1 VS 1") + " with " + turnManager.players.Count + " cockroaches.");
+        Debug.Log("MatchSetup: " + (mode == MatchMode.TwoVsTwo ? "2 VS 2" : "1 VS 1") + " with " + turnManager.players.Count + " cockroaches. Fighters: " + fighters[0] + " vs " + fighters[1] + ".");
     }
 
     private static MatchTeam NewTeam(string name, int colourNumber, CockroachMovement firstMember)
@@ -286,15 +319,48 @@ public class MatchSetup : MonoBehaviour
     private void Update()
     {
         if (GameMenu.IsPaused) return;
-        if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1)) Pick(MatchMode.OneVsOne);
-        else if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2)) Pick(MatchMode.TwoVsTwo);
+        bool one = Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1);
+        bool two = Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2);
+
+        if (!choosingFighters)
+        {
+            if (one) Pick(MatchMode.OneVsOne);
+            else if (two) Pick(MatchMode.TwoVsTwo);
+            return;
+        }
+
+        if (one) CycleFighter(0);
+        else if (two) CycleFighter(1);
+        else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) StartMatch();
     }
 
+    /// <summary>Mode picked: on to the CHOOSE FIGHTERS screen.</summary>
     private void Pick(MatchMode mode)
     {
+        if (IsReady || choosingFighters) return;
+        pendingMode = mode;
+        choosingFighters = true;
+        Rebuild();
+    }
+
+    private void CycleFighter(int team)
+    {
+        int count = System.Enum.GetValues(typeof(FighterKind)).Length;
+        fighters[team] = (FighterKind)(((int)fighters[team] + 1) % count);
+        Rebuild();
+    }
+
+    private void StartMatch()
+    {
         if (IsReady) return;
-        Apply(turnManager, mode);
+        Apply(turnManager, pendingMode);
         Destroy(gameObject);
+    }
+
+    private void Rebuild()
+    {
+        if (canvasObject != null) Destroy(canvasObject);
+        BuildScreen();
     }
 
     private void OnDestroy()
@@ -321,6 +387,12 @@ public class MatchSetup : MonoBehaviour
         Stretch(dim.rectTransform);
 
         Image panel = NewPanel("Panel", root, PanelColor, new Vector2(1040f, 560f));
+
+        if (choosingFighters)
+        {
+            BuildFighterScreen(panel.rectTransform);
+            return;
+        }
 
         PixelText("Title", panel.rectTransform, "CHOOSE MATCH", 9f, Color.white, new Vector2(0f, 200f));
 
@@ -366,6 +438,84 @@ public class MatchSetup : MonoBehaviour
         button.onClick.AddListener(() => Pick(mode));
     }
 
+    // =====================================================================
+    // The CHOOSE FIGHTERS screen
+    // =====================================================================
+
+    private void BuildFighterScreen(RectTransform panel)
+    {
+        PixelText("Title", panel, "CHOOSE FIGHTERS", 9f, Color.white, new Vector2(0f, 200f));
+
+        BuildFighterCard(panel, new Vector2(-250f, 10f), 0, turnManager.team1Name, "PRESS 1");
+        BuildFighterCard(panel, new Vector2(250f, 10f), 1, turnManager.team2Name, "PRESS 2");
+
+        Image start = NewPanel("Start", panel, new Color(0.95f, 0.75f, 0.2f, 1f), new Vector2(360f, 80f));
+        start.raycastTarget = true;
+        start.rectTransform.anchoredPosition = new Vector2(0f, -205f);
+        PixelText("Label", start.rectTransform, "START - ENTER", 4f, new Color(0.2f, 0.12f, 0.05f, 1f), Vector2.zero);
+        MakeButton(start, StartMatch);
+    }
+
+    private void BuildFighterCard(RectTransform parent, Vector2 position, int team, string teamName, string hint)
+    {
+        Image card = NewPanel("Team " + (team + 1), parent, CardColor, new Vector2(420f, 300f));
+        card.raycastTarget = true;
+        card.rectTransform.anchoredPosition = position;
+
+        string name = string.IsNullOrEmpty(teamName) ? "TEAM " + (team + 1) : teamName.ToUpperInvariant();
+        Image chip = NewPanel("Chip", card.rectTransform, PlayerLabel.GetPlayerColor(team + 1), new Vector2(380f, 44f));
+        chip.rectTransform.anchoredPosition = new Vector2(0f, 115f);
+        PixelText("Team", chip.rectTransform, name, 3.5f, Color.white, Vector2.zero);
+
+        // Portrait of the fighter.
+        Sprite portrait = FighterPortrait(team);
+        if (portrait != null)
+        {
+            Image picture = NewImage("Portrait", card.rectTransform, portrait, Color.white);
+            picture.preserveAspect = true;
+            picture.rectTransform.sizeDelta = new Vector2(300f, 130f);
+            picture.rectTransform.anchoredPosition = new Vector2(0f, 20f);
+        }
+
+        PixelText("Name", card.rectTransform, FighterName(fighters[team]), 6f, Color.white, new Vector2(0f, -78f));
+        PixelText("Hint", card.rectTransform, "CLICK OR " + hint + " TO CHANGE", 2.4f, new Color(1f, 1f, 1f, 0.6f), new Vector2(0f, -122f));
+
+        MakeButton(card, () => CycleFighter(team));
+    }
+
+    private Sprite FighterPortrait(int team)
+    {
+        if (fighters[team] == FighterKind.RatTank)
+        {
+            Sprite rat = Resources.Load<Sprite>("Vehicles/RatTankHull");
+            if (rat != null) return rat;
+        }
+
+        // The team's own cockroach from the scene.
+        if (turnManager != null && team < turnManager.players.Count && turnManager.players[team] != null)
+        {
+            SpriteRenderer body = turnManager.players[team].GetComponentInChildren<SpriteRenderer>();
+            if (body != null) return body.sprite;
+        }
+        return null;
+    }
+
+    private static string FighterName(FighterKind kind) => kind == FighterKind.RatTank ? "RAT TANK" : "COCKROACH";
+
+    private static void MakeButton(Image target, UnityEngine.Events.UnityAction onClick)
+    {
+        Button button = target.gameObject.AddComponent<Button>();
+        button.targetGraphic = target;
+        ColorBlock colors = button.colors;
+        colors.normalColor = Color.white;
+        colors.highlightedColor = new Color(1.35f, 1.3f, 1.25f, 1f);
+        colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+        colors.selectedColor = Color.white;
+        button.colors = colors;
+        button.navigation = new Navigation { mode = Navigation.Mode.None };   // Space / Enter must not press it
+        button.onClick.AddListener(onClick);
+    }
+
     private static Image NewPanel(string name, Transform parent, Color color, Vector2 size)
     {
         Image image = NewImage(name, parent, PixelSprites.Panel(), color);
@@ -399,5 +549,50 @@ public class MatchSetup : MonoBehaviour
         rect.anchorMin = Vector2.zero;
         rect.anchorMax = Vector2.one;
         rect.offsetMin = rect.offsetMax = Vector2.zero;
+    }
+}
+
+/// <summary>
+/// Builds the Rat Tanks for every team that picked them, once the line-up is final and everyone is
+/// standing on the map, then removes itself. Made by MatchSetup.
+/// </summary>
+public class RatTankSpawner : MonoBehaviour
+{
+    private TurnManager turnManager;
+    private MatchTeam[] teams;
+
+    public void Init(TurnManager manager, MatchTeam[] matchTeams)
+    {
+        turnManager = manager;
+        teams = matchTeams;
+    }
+
+    private System.Collections.IEnumerator Start()
+    {
+        // One frame for the terrain to place everyone, then wait for the line-up.
+        yield return null;
+        while (!MatchSetup.IsReady) yield return null;
+        yield return null;
+
+        CrateDropManager crates = FindFirstObjectByType<CrateDropManager>();
+        CrateSettings settings = crates != null && crates.settings != null ? crates.settings : CrateSettings.Load();
+
+        float acidY = float.NegativeInfinity;
+        TerrainGenerator terrain = TerrainGenerator.Instance;
+        if (terrain != null)
+        {
+            Rect map = terrain.WorldBounds;
+            AcidHazard acid = FindFirstObjectByType<AcidHazard>();
+            acidY = acid != null ? map.yMin + acid.surfaceHeightAboveBottom : map.yMin - 10f;
+        }
+
+        for (int t = 0; t < teams.Length; t++)
+        {
+            if (MatchSetup.FighterFor(t) != FighterKind.RatTank) continue;
+            foreach (CockroachMovement member in teams[t].members)
+                if (MatchTeam.IsAlive(member)) TankVehicle.CreateCharacter(settings, member, acidY);
+        }
+
+        Destroy(gameObject);
     }
 }

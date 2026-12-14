@@ -193,6 +193,13 @@ public class SupplyCrate : MonoBehaviour
             if (tank != null && tank.Driver != null) collector = tank.Driver.GetComponent<CockroachShooting>();
         }
 
+        // Flying the helicopter into one works the same way.
+        if (collector == null)
+        {
+            HeliVehicle heli = other.GetComponentInParent<HeliVehicle>();
+            if (heli != null && heli.Pilot != null) collector = heli.Pilot.GetComponent<CockroachShooting>();
+        }
+
         if (collector == null) return;
 
         Health health = collector.GetComponent<Health>();

@@ -163,6 +163,12 @@ public class TerrainGenerator : MonoBehaviour
     [Tooltip("The ground's collider is split into this many vertical strips, and an explosion only rebuilds the strips its crater touches. More strips = cheaper explosions. 8 suits a 500-wide map; 1 = the old single collider.")]
     [Range(1, 32)] public int colliderStrips = 8;
 
+    [Tooltip("On: the collider follows the exact pixel edge of the ground (TerrainOutline), so feet and treads sit on what you see. Off: Unity's own smoothed sprite outline, which can sit a pixel or two off.")]
+    public bool exactCollider = true;
+
+    [Tooltip("Exact collider only: how far (in terrain pixels) the outline may cut across the pixel staircase. Small = closer to the drawn ground, but bumpier slopes. 0.5 - 1 works well.")]
+    [Range(0f, 3f)] public float colliderTolerancePx = 0.75f;
+
     [Header("Player Spawning")]
     [Tooltip("The TurnManager whose Players list should be placed on the map.")]
     public TurnManager turnManager;
@@ -1035,6 +1041,26 @@ public class TerrainGenerator : MonoBehaviour
     /// </summary>
     private int RebuildStrip(ColliderStrip strip)
     {
+        if (exactCollider)
+        {
+            // Traced straight from the mask: no texture or sprite needed.
+            outlinePaths.Clear();
+            int count = TerrainOutline.Trace(maskPixels, widthPx, strip.x0, strip.width, heightPx, colliderTolerancePx, outlinePaths);
+            strip.collider.pathCount = count;
+
+            float halfW = strip.width * 0.5f;
+            float halfH = heightPx * 0.5f;
+            for (int i = 0; i < count; i++)
+            {
+                List<Vector2> path = outlinePaths[i];
+                for (int p = 0; p < path.Count; p++)
+                    path[p] = new Vector2((path[p].x - halfW) / pixelsPerUnit, (path[p].y - halfH) / pixelsPerUnit);
+                strip.collider.SetPath(i, path);
+            }
+
+            return count;
+        }
+
         // Copy this strip's columns out of the full-map mask.
         for (int y = 0; y < heightPx; y++)
             System.Array.Copy(maskPixels, y * widthPx + strip.x0, strip.buffer, y * strip.width, strip.width);
@@ -1063,6 +1089,7 @@ public class TerrainGenerator : MonoBehaviour
     }
 
     private readonly List<Vector2> stripPoints = new List<Vector2>();
+    private readonly List<List<Vector2>> outlinePaths = new List<List<Vector2>>();
 
     private void DestroyStrips()
     {

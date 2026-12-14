@@ -667,7 +667,13 @@ PlayerSettings:
   XboxOneXTitleMemory: 8
   XboxOneOverrideIdentityName: 
   XboxOneOverrideIdentityPublisher: 
-  cloudServicesEnabled: {}
+  cloudServicesEnabled:
+    Build: 0
+    Game Performance: 0
+    Legacy Analytics: 0
+    Purchasing: 0
+    UDP: 0
+    Unity Ads: 0
   luminIcon:
     m_Name: 
     m_ModelFolderPath: 
@@ -690,11 +696,11 @@ PlayerSettings:
   activeInputHandler: 2
   windowsGamepadBackendHint: 0
   enableDirectStorage: 0
-  cloudProjectId: 4c6b66af-699e-4ea4-8036-abb00f69e8b1
+  cloudProjectId: 898682bb-f0e1-4b1a-bb38-6db86070d7c7
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
   projectName: Cockwar
-  organizationId: jhustinerync
+  organizationId: unity_2c30205a4a0ce90a627f
   cloudEnabled: 0
   legacyClampBlendShapeWeights: 0
   hmiLoadingImage: {fileID: 0}

@@ -33,6 +33,7 @@ public class CrateDropManager : MonoBehaviour
     private readonly List<float> recentDropX = new List<float>();
     private CratePing ping;
     private bool dropRunning;
+    private bool heliTestDone;
     private float acidY;
 
     /// <summary>Crates currently on the map.</summary>
@@ -173,7 +174,9 @@ public class CrateDropManager : MonoBehaviour
         if (!terrain.TryFindSurface(x, flatHalfWidth, settings.maxSlope, out spot)) return false;
 
         // Keep clear of the tank too.
-        if (TankVehicle.Current != null && Vector2.Distance(TankVehicle.Current.transform.position, spot) < settings.minimumCrateDistance) return false;
+        foreach (TankVehicle tank in TankVehicle.All)
+            if (tank != null && Vector2.Distance(tank.transform.position, spot) < settings.minimumCrateDistance) return false;
+        if (HeliVehicle.Current != null && Vector2.Distance(HeliVehicle.Current.transform.position, spot) < settings.minimumCrateDistance) return false;
         if (spot.y < acidY + settings.minHeightAboveAcid) return false;
 
         foreach (CockroachMovement player in LivingPlayers())
@@ -210,24 +213,29 @@ public class CrateDropManager : MonoBehaviour
         // plane brings a tank instead of a crate.
         bool dropTank = settings.tankEnabled && TankVehicle.Current == null && Random.value < settings.tankDropChance;
 
-        if (!dropTank)
+        // The helicopter: also at most one, and never in the same drop as a tank.
+        bool heliTest = settings.heliFirstDropForTesting && !heliTestDone;
+        bool dropHeli = settings.heliEnabled && HeliVehicle.Current == null && (heliTest || (!dropTank && Random.value < settings.heliDropChance));
+        if (dropHeli) { dropTank = false; heliTestDone = true; }
+
+        if (!dropTank && !dropHeli)
         {
             if (settings.maxCratesOnMap > 0 && crates.Count >= settings.maxCratesOnMap) return false;
             if (Random.value >= settings.dropChance) return false;
         }
 
-        float flat = dropTank ? settings.tankFlatHalfWidth : settings.flatHalfWidth;
+        float flat = dropTank || dropHeli ? settings.tankFlatHalfWidth : settings.flatHalfWidth;
         if (!TryPickDropSpot(PeekNextPlayer(), flat, out Vector2 spot))
         {
-            Debug.Log("CrateDropManager: no free spot for a " + (dropTank ? "tank" : "crate") + " drop this turn.");
+            Debug.Log("CrateDropManager: no free spot for a " + (dropTank ? "tank" : dropHeli ? "helicopter" : "crate") + " drop this turn.");
             return false;
         }
 
-        StartCoroutine(RunDrop(spot, onFinished, dropTank));
+        StartCoroutine(RunDrop(spot, onFinished, dropTank, dropHeli));
         return true;
     }
 
-    private IEnumerator RunDrop(Vector2 spot, System.Action onFinished, bool dropTank)
+    private IEnumerator RunDrop(Vector2 spot, System.Action onFinished, bool dropTank, bool dropHeli)
     {
         dropRunning = true;
         float timeLeft = Mathf.Max(2f, settings.maxDropSeconds);
@@ -252,6 +260,13 @@ public class CrateDropManager : MonoBehaviour
                 {
                     TankVehicle tank = TankVehicle.Create(this, settings, dropPoint + Vector2.down * settings.tankWidth * 0.2f, true, acidY);
                     if (settings.cameraFollowsDrop && cameraController != null) cameraController.SetTarget(tank.transform);
+                    return;
+                }
+
+                if (dropHeli)
+                {
+                    HeliVehicle heli = HeliVehicle.Create(settings, dropPoint + Vector2.down * settings.heliWidth * 0.15f, acidY);
+                    if (settings.cameraFollowsDrop && cameraController != null) cameraController.SetTarget(heli.transform);
                     return;
                 }
 
