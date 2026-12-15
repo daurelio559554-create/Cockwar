@@ -3467,43 +3467,47 @@ MonoBehaviour:
     entries:
     - role: Game Designer
       names:
-      - Neilsen Ilaga
-      - Jhustine Caballero
+      - Andrei Meiko Domingo
+      - Darryl Doie Aurelio
+      - Nexel Joy Celocia
     - role: Programmer
       names:
-      - Jhustine Caballero
-      - Neilsen Ilaga
+      - Andrei Meiko Domingo
+      - Darryl Doie Aurelio
+      - Nexel Joy Celocia
   - heading: ART & ANIMATION
     entries:
     - role: Character Artist
       names:
-      - Neilsen Ilaga
+      - Darryl Doie Aurelio
     - role: Environment Artist
       names:
-      - Khent Orongan
+      - Darryl Doie Aurelio
+      - Neilsen Ilaga
     - role: UI / UX Designer
       names:
       - Neilsen Ilaga
-      - Isabel Francisco
+      - Jhustine Caballero
+      - Nexel Joy Celocia
   - heading: AUDIO & MUSIC
     entries:
     - role: Background Music
       names:
-      - Aaron Lindo
+      - Andrei Meiko Domingo
     - role: Sound Effects (SFX)
       names:
       - Neilsen Ilaga
       - Jhustine Caballero
+      - Andrei Meiko Domingo
   - heading: QUALITY ASSURANCE
     entries:
     - role: Lead Playtester
       names:
-      - Kim Mendoza
+      - Jenny Aredondua
     - role: Playtesters
       names:
-      - Isabel Francisco
-      - Aaron Lindo
-      - Khent Orongan
+      - Trisha Bautista
+      - Nexel Joy Celocia
   - heading: TOOLS & THIRD-PARTY ASSETS
     entries:
     - role: Game Engine
@@ -3519,9 +3523,12 @@ MonoBehaviour:
     entries:
     - role: 
       names:
+      - Jhustine Caballero
+      - Neilsen Ilaga
+      - Jenny Aredondua
+      - Louie Anton Alupay
       - Maam. Marife Macanlay
       - Sir. Nickler Sarana
-      - Jenny Aredondua
   closingMessage: To everyone who played and supported our game!
   footer: "\xA9 2026 Cockroach Wars\nAll Rights Reserved."
   scrollSpeed: 90
